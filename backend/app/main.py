@@ -21,7 +21,7 @@ from rag.chunking import chunk_file_by_line
 
 load_dotenv()
 api_key = os.getenv("GOOGLE_API_KEY")
-model_name = "gemini-2.0-flash"
+model_name = "gemini-2.5-flash"
 client = genai.Client(api_key=api_key)
 
 conversation_service = ConversationService(client, model_name)
