@@ -21,6 +21,7 @@ export interface FavoriteBook {
 }
 
 export interface Message {
+  id?: number;
   sender: "user" | "bot";
   text: string;
   bookList?: Book[]; // bot이 추천할 때 포함

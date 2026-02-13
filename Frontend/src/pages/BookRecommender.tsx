@@ -40,30 +40,63 @@ export default function BookRecommender({
 
       // search_trigger === true 면 recommendations 호출
       if (searchTrigger === true || searchTrigger === "true") {
-        const recRes = await axios.get("http://localhost:8000/api/recommendations");
 
-        const bookList = recRes.data;
-        const bookListText = bookList
-          .map((book: any, idx: number) => `${idx + 1}. ${book.title}`)
-          .join("\n");
+        // 로딩 메시지 id 생성
+        const loadingId = Date.now();
 
-        const recommendationMessage: Message = {
+        const loadingMessage: Message = {
+          id: loadingId,
           sender: "bot",
-          text: `‘${input}’에 대해 이런 책을 추천합니다:\n${bookListText}`,
-          bookList,
+          text: "📚 책을 가져오는 중이에요… 잠시만 기다려주세요!",
         };
 
-        // 추천 결과 메시지
-        setMessages((prev) => [...prev, recommendationMessage]);
-      }
+        // 로딩 메시지 추가
+        setMessages((prev) => [...prev, loadingMessage]);
 
+        try {
+          const recRes = await axios.get("http://localhost:8000/api/recommendations");
+
+          const bookList = recRes.data;
+
+          const bookListText = bookList
+              .map((book: any, idx: number) => `${idx + 1}. ${book.title}`)
+              .join("\n");
+
+          //로딩 메시지 제거
+          setMessages((prev) =>
+              prev.filter((msg) => msg.id !== loadingId)
+          );
+
+          // 추천 결과 메시지 추가
+          const recommendationMessage: Message = {
+            sender: "bot",
+            text: `아래의 책들을 추천해드려요! 📖\n${bookListText}`,
+            bookList,
+          };
+
+          setMessages((prev) => [...prev, recommendationMessage]);
+
+        } catch (recError) {
+          setMessages((prev) =>
+            prev.filter((msg) => msg.id !== loadingId)
+          );
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              sender: "bot",
+              text: "❗ 책을 불러오는 중 오류가 발생했어요.",
+            },
+          ]);
+        }
+      }
     } catch (err) {
       console.error("API 호출 오류:", err);
       setMessages((prev) => [
         ...prev,
         {
           sender: "bot",
-          text: "추천 오류",
+          text: "❗ 책을 불러오는 중 오류가 발생했어요.",
         },
       ]);
     }
@@ -79,7 +112,7 @@ export default function BookRecommender({
         <div className="chat-content">
           {messages.map((msg, idx) => (
             <ChatMessage
-              key={idx}
+              key={msg.id ?? idx}
               sender={msg.sender}
               text={msg.text}
               bookList={msg.bookList}
